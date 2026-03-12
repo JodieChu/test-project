@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Notes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>My Notes</h1>
+
+  <div class="add-note">
+    <textarea id="input" placeholder="Write a note…"></textarea>
+    <button onclick="addNote()">Add Note</button>
+  </div>
+
+  <div class="notes" id="notes"></div>
+
+  <script>
+    const STORAGE_KEY = 'notes';
+
+    function load() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function save(notes) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function render() {
+      const notes = load();
+      const container = document.getElementById('notes');
+      container.innerHTML = '';
+
+      if (notes.length === 0) {
+        container.innerHTML = '<p class="empty">No notes yet. Add one above.</p>';
+        return;
+      }
+
+      notes.forEach((note, i) => {
+        const el = document.createElement('div');
+        el.className = 'note';
+        el.innerHTML = `
+          <p>${escapeHtml(note.text)}</p>
+          <time>${new Date(note.created).toLocaleString()}</time>
+          <button onclick="deleteNote(${i})">Delete</button>
+        `;
+        container.appendChild(el);
+      });
+    }
+
+    function addNote() {
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const notes = load();
+      notes.unshift({ text, created: Date.now() });
+      save(notes);
+      input.value = '';
+      render();
+    }
+
+    function deleteNote(index) {
+      const notes = load();
+      notes.splice(index, 1);
+      save(notes);
+      render();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Submit on Enter (Shift+Enter for newline)
+    document.getElementById('input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addNote();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
